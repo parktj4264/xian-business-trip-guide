@@ -3,3 +3,10 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
+private/
+*.access-key
+assets/restaurant-source.png
+node_modules/
+dist/
+.wrangler/
+*.tgz
