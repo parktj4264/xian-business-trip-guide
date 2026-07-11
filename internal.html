@@ -11,75 +11,24 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="internal.css?v=4">
-  <script type="module" src="internal.js?v=4"></script>
+  <script type="module" src="internal.js?v=5"></script>
 </head>
-<body class="internal-body">
-  <a class="skip-link" href="#unlockPanel">잠금 해제 화면으로 건너뛰기</a>
-
-  <header class="internal-topbar">
-    <a class="brand internal-brand" href="index.html" aria-label="공개 시안 출장 가이드로 돌아가기">
-      <span class="brand-mark" aria-hidden="true">西</span>
-      <span class="brand-copy"><strong>XI’AN</strong><small>INTERNAL FIELD GUIDE</small></span>
-    </a>
-    <div class="security-badge"><span aria-hidden="true"></span> ENCRYPTED · AUTO LOCK</div>
-  </header>
+<body class="internal-body guide-unlocked">
+  <a class="skip-link" href="#internalGuide">가이드 본문으로 건너뛰기</a>
 
   <main>
-    <section class="internal-lock-hero" id="unlockPanel" aria-labelledby="internalTitle">
-      <img src="assets/city-wall-night.jpg" alt="밤에 조명이 켜진 시안 성벽" width="1457" height="854">
-      <div class="internal-lock-overlay" aria-hidden="true"></div>
-      <div class="internal-lock-grid" aria-hidden="true"></div>
-
-      <div class="internal-lock-layout">
-        <div class="internal-lock-copy">
-          <p class="internal-kicker"><span></span> COMPANY EDITION · ENCRYPTED</p>
-          <h1 id="internalTitle">현장에서 바로 찾는<br><em>시안 출장 내부 가이드.</em></h1>
-          <p>공항 셔틀부터 게이트, 출입 등록, 내부 시스템과 업무 환경까지.<br>회사 구성원에게 공유받은 접근 키로만 열립니다.</p>
-          <div class="internal-feature-row" aria-label="포함 정보">
-            <span>셔틀·게이트</span><span>출입·보안</span><span>내부 시스템</span><span>준비 체크</span><span>맛집 50곳</span>
-          </div>
-        </div>
-
-        <div class="unlock-card">
-          <div class="unlock-icon" aria-hidden="true">密</div>
-          <p class="unlock-label">INTERNAL ACCESS</p>
-          <h2>사내용 가이드 열기</h2>
-          <p>공유받은 접근 키를 입력하세요. 접근 키와 복호화된 본문은 저장되지 않으며 페이지를 닫으면 다시 잠깁니다. 체크리스트·찜 상태만 이 브라우저에 저장됩니다.</p>
-
-          <form class="unlock-form" id="unlockForm">
-            <label for="accessKey">접근 키</label>
-            <div class="password-field">
-              <input id="accessKey" name="accessKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="unlockStatus" required>
-              <button id="toggleKeyVisibility" type="button" aria-pressed="false">표시</button>
-            </div>
-            <button class="unlock-button" id="unlockButton" type="submit">
-              <span>가이드 잠금 해제</span><b aria-hidden="true">→</b>
-            </button>
-          </form>
-          <p class="unlock-status" id="unlockStatus" role="status" aria-live="polite"></p>
-
-          <div class="unlock-footnote">
-            <span aria-hidden="true">i</span>
-            <p>이 방식은 비밀번호를 아는 사람만 내용을 볼 수 있게 암호화하지만, 회사 SSO와 같은 사용자별 접근제어는 아닙니다. 접근 키는 사내 채널로만 공유하세요.</p>
-          </div>
-        </div>
-      </div>
-      <a class="internal-photo-credit" href="https://commons.wikimedia.org/wiki/File:City_Wall_of_Xi%27an_at_Night_2007.jpg" target="_blank" rel="noopener noreferrer">Photo: G41rn8 · CC BY-SA 4.0</a>
-    </section>
-
-    <section class="internal-guide" id="internalGuide" hidden aria-labelledby="guideTitle">
+    <section class="internal-guide" id="internalGuide" aria-labelledby="guideTitle" aria-busy="true">
       <div class="internal-guide-toolbar">
         <a class="toolbar-brand" href="index.html"><span aria-hidden="true">西</span><strong>XI’AN INTERNAL</strong></a>
         <div class="toolbar-actions">
           <label class="internal-search"><span class="sr-only">내부 가이드 검색</span><input id="internalSearch" type="search" placeholder="가이드 검색" autocomplete="off"></label>
-          <button id="lockGuide" type="button">잠그기</button>
         </div>
       </div>
 
       <header class="internal-guide-intro">
         <p class="internal-kicker dark"><span></span> INTERNAL OPERATIONS</p>
         <h2 id="guideTitle" tabindex="-1">필요한 순간에,<br><em>바로 찾을 수 있게.</em></h2>
-        <p id="guideMeta"></p>
+        <p id="guideMeta">전체 가이드를 불러오는 중입니다.</p>
       </header>
 
       <div class="internal-quick-facts" id="internalQuickFacts" aria-label="핵심 정보"></div>
