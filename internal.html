@@ -6,39 +6,81 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#071410">
+  <meta name="description" content="공항 셔틀부터 출퇴근, 준비물, 업무 환경, 맛집 50곳까지 한눈에 보는 시안 출장 현장 가이드">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'">
-  <title>시안 출장 사내 가이드 | Internal Field Guide</title>
+  <meta property="og:title" content="시안 출장 올인원 현장 가이드">
+  <meta property="og:description" content="도착 동선, 셔틀, 준비물, 업무 환경과 맛집 50곳을 한 페이지에 정리했습니다.">
+  <meta property="og:image" content="https://parktj4264.github.io/xian-business-trip-guide/assets/hero-bell-tower.jpg">
+  <meta property="og:type" content="website">
+  <title>시안 출장 올인원 가이드 | Xi’an Field Guide</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="assets/hero-bell-tower.jpg">
   <link rel="stylesheet" href="styles.css?v=3">
-  <link rel="stylesheet" href="internal.css?v=4">
-  <script type="module" src="internal.js?v=5"></script>
+  <link rel="stylesheet" href="internal.css?v=6">
+  <script type="module" src="internal.js?v=6"></script>
 </head>
 <body class="internal-body guide-unlocked">
-  <a class="skip-link" href="#internalGuide">가이드 본문으로 건너뛰기</a>
+  <a class="skip-link" href="#guideTitle">가이드 본문으로 건너뛰기</a>
 
   <main>
     <section class="internal-guide" id="internalGuide" aria-labelledby="guideTitle" aria-busy="true">
       <div class="internal-guide-toolbar">
-        <a class="toolbar-brand" href="index.html"><span aria-hidden="true">西</span><strong>XI’AN INTERNAL</strong></a>
+        <a class="toolbar-brand" href="index.html" aria-label="시안 출장 가이드 홈으로 이동"><span aria-hidden="true">西</span><strong>XI’AN FIELD GUIDE</strong></a>
+        <p class="toolbar-context">ALL-IN-ONE PLAYBOOK</p>
         <div class="toolbar-actions">
-          <label class="internal-search"><span class="sr-only">내부 가이드 검색</span><input id="internalSearch" type="search" placeholder="가이드 검색" autocomplete="off"></label>
+          <label class="internal-search"><span class="sr-only">전체 가이드 검색</span><input id="internalSearch" type="search" placeholder="셔틀 · 준비물 · 식당 검색" autocomplete="off"></label>
         </div>
       </div>
 
-      <header class="internal-guide-intro">
-        <p class="internal-kicker dark"><span></span> INTERNAL OPERATIONS</p>
-        <h2 id="guideTitle" tabindex="-1">필요한 순간에,<br><em>바로 찾을 수 있게.</em></h2>
-        <p id="guideMeta">전체 가이드를 불러오는 중입니다.</p>
+      <header class="internal-guide-hero">
+        <div class="internal-hero-grid">
+          <div class="internal-hero-copy">
+            <p class="internal-kicker dark"><span></span> XI’AN FIELD PLAYBOOK · 2026</p>
+            <h1 id="guideTitle" tabindex="-1">시안 출장,<br><em>도착부터 퇴근 후까지.</em></h1>
+            <p class="internal-hero-lead">복잡한 공항 셔틀 동선과 출입 절차는 짧게, 꼭 챙겨야 할 준비와 현지 생활 정보는 빠짐없이 정리했습니다.</p>
+            <p class="internal-guide-meta" id="guideMeta" role="status" aria-live="polite">전체 가이드를 불러오는 중입니다.</p>
+            <div class="internal-hero-route" aria-label="공항 핵심 이동 경로">
+              <span><small>AIRPORT ROUTE</small><strong>513 → 6 → 15</strong></span>
+              <span><small>FIRST SHUTTLE</small><strong>06:30까지</strong></span>
+            </div>
+          </div>
+          <figure class="internal-hero-visual">
+            <img src="assets/hero-bell-tower.jpg" alt="붉은 등불과 녹색 지붕 조명이 어우러진 시안 종루의 야경" width="1920" height="1440" fetchpriority="high" decoding="async">
+            <figcaption><span>西安</span><div><small>FIELD GUIDE</small><strong>낯선 도시에서도 바로 움직이도록</strong></div></figcaption>
+          </figure>
+        </div>
       </header>
 
       <div class="internal-quick-facts" id="internalQuickFacts" aria-label="핵심 정보"></div>
-      <nav class="internal-jump-nav" id="internalJumpNav" aria-label="내부 가이드 바로가기"></nav>
-      <div class="internal-section-list" id="internalSections"></div>
+
+      <section class="internal-scenes" aria-labelledby="sceneTitle">
+        <div class="internal-scene-heading">
+          <div><p>SEE THE FLOW</p><h2 id="sceneTitle">낯선 동선을, <em>익숙한 흐름으로.</em></h2></div>
+          <p>도착·업무·저녁까지 하루의 흐름을 먼저 보고, 아래에서 필요한 항목을 펼쳐 확인하세요.</p>
+        </div>
+        <div class="internal-scene-grid">
+          <figure class="internal-scene-card scene-workday">
+            <img src="assets/xian-skyline.jpg" alt="고가도로 너머로 보이는 시안 업무지구의 고층 건물과 녹지" width="1978" height="1825" loading="lazy" decoding="async">
+            <figcaption><small>WORKDAY</small><strong>JW Marriott ↔ X1L / X2L</strong><span>첫차부터 퇴근 셔틀까지</span></figcaption>
+          </figure>
+          <figure class="internal-scene-card scene-arrival">
+            <img src="assets/city-wall-night.jpg" alt="밤에 조명이 켜진 시안 성벽과 성문" width="1457" height="854" loading="lazy" decoding="async">
+            <figcaption><small>ARRIVAL</small><strong>513 → 6 → 15</strong><span>공항에서 셔틀까지 한 번에</span></figcaption>
+          </figure>
+        </div>
+      </section>
 
       <aside class="internal-food-bridge">
-        <div><small>DINNER EXPLORER</small><strong>출장자 맛집 50곳</strong><p>출장자 50곳 목록과 지역·평점·메뉴 검색, 찜 기능을 사내 가이드 안에 함께 담았습니다.</p></div>
-        <a href="#restaurants">맛집 탐색기 바로가기 →</a>
+        <figure><img src="assets/muslim-quarter-night.jpg" alt="시안 거리 노점에 포장된 먹거리와 상품이 진열된 모습" width="1920" height="1280" loading="lazy" decoding="async"></figure>
+        <div class="internal-food-copy"><small>DINNER EXPLORER</small><strong>퇴근 후, 실패 없는 한 끼.</strong><p>출장자 맛집 50곳을 지역·평점·메뉴로 검색하고 마음에 드는 곳은 찜해 두세요. 제공받은 원본 표도 함께 확인할 수 있습니다.</p><a href="#restaurants">맛집 50곳 바로 보기 <span aria-hidden="true">→</span></a></div>
       </aside>
+
+      <div class="internal-content-heading">
+        <div><span>08</span><p>FIELD SECTIONS</p></div>
+        <p>필요한 항목을 선택하면 상세 정보가 펼쳐집니다.</p>
+      </div>
+      <nav class="internal-jump-nav" id="internalJumpNav" aria-label="내부 가이드 바로가기"></nav>
+      <div class="internal-section-list" id="internalSections"></div>
 
       <aside class="internal-final-note">
         <span aria-hidden="true">!</span>
@@ -48,7 +90,7 @@
   </main>
 
   <footer class="internal-footer">
-    <p>XI’AN INTERNAL FIELD GUIDE</p>
+    <p>XI’AN ALL-IN-ONE FIELD GUIDE</p>
     <div><a href="https://github.com/parktj4264/xian-business-trip-guide/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">이미지 크레딧</a><a href="index.html">공개 가이드로 돌아가기 →</a></div>
   </footer>
 

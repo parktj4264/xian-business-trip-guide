@@ -19,6 +19,9 @@ let plaintextBytes = null;
 let toastTimer = null;
 const searchIndex = new Map();
 let restaurantState = null;
+let sectionObserver = null;
+let searchOpenState = null;
+let printSnapshot = null;
 
 const escapeHTML = (value = "") => String(value)
   .replaceAll("&", "&amp;")
@@ -193,7 +196,7 @@ const renderBlock = (block) => {
         ? `<a href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(row.value)}</a>`
         : escapeHTML(row.value);
       const note = row.note ? `<br><small>${escapeHTML(row.note)}</small>` : "";
-      const copyButton = row.copy ? `<button class="copy-value" type="button" data-copy="${escapeHTML(row.copy)}">복사</button>` : "";
+      const copyButton = row.copy ? `<button class="copy-value" type="button" data-copy="${escapeHTML(row.copy)}" aria-label="${escapeHTML(row.label)} 복사">복사</button>` : "";
       return `<div class="internal-kv-row"><dt>${escapeHTML(row.label)}</dt><dd>${value}${note}</dd>${copyButton}</div>`;
     }).join("");
     return `<section class="internal-block${wideClass}">${title}<dl class="internal-kv">${rows}</dl></section>`;
@@ -209,7 +212,7 @@ const renderBlock = (block) => {
         </div>
         ${image ? `
           <figure class="internal-source-table" id="internalSourceTable">
-            <button class="source-image-button" id="sourceImageToggle" type="button" aria-expanded="false">
+            <button class="source-image-button" id="sourceImageToggle" type="button" aria-expanded="false" aria-label="맛집 50곳 원본표 크게 보기">
               <img src="${image}" alt="지역, 식당명, 주요 메뉴, 별점, 특징 및 후기가 담긴 50개 식당 원본 표" width="631" height="919">
               <span>원본표 크게 보기</span>
             </button>
@@ -363,6 +366,7 @@ const setupRestaurantExplorer = (items) => {
   sourceToggle?.addEventListener("click", () => {
     const expanded = sourceToggle.getAttribute("aria-expanded") !== "true";
     sourceToggle.setAttribute("aria-expanded", String(expanded));
+    sourceToggle.setAttribute("aria-label", `맛집 50곳 원본표 ${expanded ? "접기" : "크게 보기"}`);
     sourceToggle.querySelector("span").textContent = expanded ? "원본표 접기" : "원본표 크게 보기";
     sourceTable?.classList.toggle("is-expanded", expanded);
   });
@@ -397,6 +401,18 @@ const renderGuide = (payload) => {
     const element = document.getElementById(section.id);
     if (element) searchIndex.set(element, JSON.stringify(section, (key, value) => key === "sourceImage" ? "" : value).toLocaleLowerCase("ko"));
   });
+
+  sectionObserver?.disconnect();
+  if ("IntersectionObserver" in window) {
+    const links = new Map([...jumpNavRoot.querySelectorAll("a")].map((link) => [link.getAttribute("href")?.slice(1), link]));
+    sectionObserver = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      links.forEach((link) => link.removeAttribute("aria-current"));
+      links.get(visible.target.id)?.setAttribute("aria-current", "location");
+    }, { rootMargin: "-145px 0px -62% 0px", threshold: [0, .05, .2] });
+    searchIndex.forEach((_, element) => sectionObserver.observe(element));
+  }
 };
 
 const loadGuide = async () => {
@@ -415,6 +431,13 @@ const loadGuide = async () => {
 internalSearch.addEventListener("input", () => {
   const query = internalSearch.value.trim().toLocaleLowerCase("ko");
   let matches = 0;
+
+  if (query && !searchOpenState) searchOpenState = new Map([...searchIndex.keys()].map((element) => [element, element.open]));
+  if (!query && searchOpenState) {
+    searchOpenState.forEach((wasOpen, element) => { element.open = wasOpen; });
+    searchOpenState = null;
+  }
+
   searchIndex.forEach((text, element) => {
     const match = !query || text.includes(query);
     element.classList.toggle("is-filtered-out", !match);
@@ -424,6 +447,19 @@ internalSearch.addEventListener("input", () => {
     }
   });
   if (query && matches === 0) showToast("일치하는 내부 안내가 없습니다.");
+});
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const anchor = event.target.closest('a[href^="#"]');
+  if (!(anchor instanceof HTMLAnchorElement)) return;
+  const id = decodeURIComponent(anchor.getAttribute("href")?.slice(1) || "");
+  const target = document.getElementById(id);
+  const details = target instanceof HTMLDetailsElement ? target : target?.closest("details");
+  if (details instanceof HTMLDetailsElement) {
+    details.open = true;
+    window.setTimeout(() => details.querySelector("summary")?.focus({ preventScroll: true }), 0);
+  }
 });
 
 sectionsRoot.addEventListener("change", (event) => {
@@ -438,6 +474,29 @@ sectionsRoot.addEventListener("click", async (event) => {
   if (!(button instanceof HTMLButtonElement)) return;
   const copied = await copyText(button.dataset.copy || "");
   showToast(copied ? "복사했습니다." : "복사하지 못했습니다. 값을 길게 눌러 복사하세요.");
+});
+
+window.addEventListener("beforeprint", () => {
+  const sections = [...sectionsRoot.querySelectorAll("details")];
+  printSnapshot = {
+    open: sections.map((section) => section.open),
+    restaurantVisible: restaurantState?.visible ?? null
+  };
+  sections.forEach((section) => { section.open = true; });
+  if (restaurantState) {
+    restaurantState.visible = restaurantState.items.length;
+    renderInternalRestaurants();
+  }
+});
+
+window.addEventListener("afterprint", () => {
+  if (!printSnapshot) return;
+  [...sectionsRoot.querySelectorAll("details")].forEach((section, index) => { section.open = Boolean(printSnapshot.open[index]); });
+  if (restaurantState && Number.isInteger(printSnapshot.restaurantVisible)) {
+    restaurantState.visible = printSnapshot.restaurantVisible;
+    renderInternalRestaurants();
+  }
+  printSnapshot = null;
 });
 
 loadGuide();
