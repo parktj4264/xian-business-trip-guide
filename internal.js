@@ -2,18 +2,11 @@ const INTERNAL_DATA_URL = new URL("./assets/internal-guide.v1.enc.json", import.
 const INTERNAL_AAD = "xian-guide/internal/v1";
 const EXPECTED_ITERATIONS = 600000;
 const MAX_CIPHERTEXT_BYTES = 1024 * 1024;
-const IDLE_LOCK_MS = 15 * 60 * 1000;
+const PUBLIC_GUIDE_KEY = "YQfMXndGr3nYynd9zIL0u3nU1ppLcx61";
 const CHECK_STORAGE_KEY = "xian-internal-checks-v1";
 const RESTAURANT_STORAGE_KEY = "xian-internal-restaurant-favorites-v1";
 
-const unlockPanel = document.getElementById("unlockPanel");
-const unlockForm = document.getElementById("unlockForm");
-const accessKey = document.getElementById("accessKey");
-const unlockButton = document.getElementById("unlockButton");
-const unlockStatus = document.getElementById("unlockStatus");
-const toggleKeyVisibility = document.getElementById("toggleKeyVisibility");
 const internalGuide = document.getElementById("internalGuide");
-const guideTitle = document.getElementById("guideTitle");
 const guideMeta = document.getElementById("guideMeta");
 const quickFactsRoot = document.getElementById("internalQuickFacts");
 const jumpNavRoot = document.getElementById("internalJumpNav");
@@ -23,8 +16,6 @@ const internalToast = document.getElementById("internalToast");
 
 let guideData = null;
 let plaintextBytes = null;
-let idleTimer = null;
-let failedAttempts = 0;
 let toastTimer = null;
 const searchIndex = new Map();
 let restaurantState = null;
@@ -344,7 +335,6 @@ const setupRestaurantExplorer = (items) => {
   const resetView = () => {
     restaurantState.visible = 12;
     renderInternalRestaurants();
-    resetIdleTimer();
   };
   restaurantState.search.addEventListener("input", resetView);
   [restaurantState.region, restaurantState.rating, restaurantState.sort].forEach((control) => control.addEventListener("change", resetView));
@@ -362,12 +352,10 @@ const setupRestaurantExplorer = (items) => {
     else restaurantState.favorites.add(id);
     safeStorage.set(RESTAURANT_STORAGE_KEY, JSON.stringify([...restaurantState.favorites]));
     renderInternalRestaurants(id);
-    resetIdleTimer();
   });
   restaurantState.loadMore.addEventListener("click", () => {
     restaurantState.visible += 12;
     renderInternalRestaurants();
-    resetIdleTimer();
   });
 
   const sourceToggle = document.getElementById("sourceImageToggle");
@@ -377,14 +365,13 @@ const setupRestaurantExplorer = (items) => {
     sourceToggle.setAttribute("aria-expanded", String(expanded));
     sourceToggle.querySelector("span").textContent = expanded ? "원본표 접기" : "원본표 크게 보기";
     sourceTable?.classList.toggle("is-expanded", expanded);
-    resetIdleTimer();
   });
 
   renderInternalRestaurants();
 };
 
 const renderGuide = (payload) => {
-  guideMeta.textContent = `${payload.title} · 마지막 정리 ${payload.updated} · 본문은 이 탭에만 표시되며 체크·찜 상태만 브라우저에 저장됩니다.`;
+  guideMeta.textContent = `${payload.title} · 마지막 정리 ${payload.updated} · 공개 공유용 가이드이며 체크·찜 상태만 이 브라우저에 저장됩니다.`;
   quickFactsRoot.innerHTML = payload.quickFacts.map((fact) => `
     <article class="internal-fact"><small>${escapeHTML(fact.label)}</small><strong>${escapeHTML(fact.value)}</strong><p>${escapeHTML(fact.note)}</p></article>
   `).join("");
@@ -412,88 +399,18 @@ const renderGuide = (payload) => {
   });
 };
 
-const resetIdleTimer = () => {
-  if (internalGuide.hidden) return;
-  window.clearTimeout(idleTimer);
-  idleTimer = window.setTimeout(() => lockGuideNow("15분 동안 활동이 없어 자동으로 잠갔습니다."), IDLE_LOCK_MS);
-};
-
-const clearPlaintext = () => {
-  if (plaintextBytes) plaintextBytes.fill(0);
-  plaintextBytes = null;
-  guideData = null;
-  restaurantState = null;
-  searchIndex.clear();
-  guideMeta.textContent = "";
-  quickFactsRoot.replaceChildren();
-  jumpNavRoot.replaceChildren();
-  sectionsRoot.replaceChildren();
-  internalSearch.value = "";
-};
-
-const lockGuideNow = (message = "가이드를 잠갔습니다.") => {
-  window.clearTimeout(idleTimer);
-  clearPlaintext();
-  document.body.classList.remove("guide-unlocked");
-  internalGuide.hidden = true;
-  unlockPanel.hidden = false;
-  accessKey.value = "";
-  unlockStatus.textContent = message;
-  accessKey.focus();
-  window.scrollTo({ top: 0, behavior: "auto" });
-};
-
-unlockForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (unlockButton.disabled) return;
-  const passphrase = accessKey.value;
-  if (!passphrase) {
-    unlockStatus.textContent = "접근 키를 입력하세요.";
-    accessKey.focus();
-    return;
-  }
-
-  unlockButton.disabled = true;
-  unlockButton.setAttribute("aria-busy", "true");
-  unlockButton.querySelector("span").textContent = "복호화 중…";
-  unlockStatus.textContent = "암호화된 가이드를 여는 중입니다.";
-
+const loadGuide = async () => {
   try {
-    if (failedAttempts) await new Promise((resolve) => window.setTimeout(resolve, Math.min(2500, 300 * (2 ** failedAttempts))));
-    guideData = await decryptPayload(passphrase);
-    failedAttempts = 0;
-    accessKey.value = "";
+    guideData = await decryptPayload(PUBLIC_GUIDE_KEY);
     renderGuide(guideData);
-    document.body.classList.add("guide-unlocked");
-    unlockPanel.hidden = true;
-    internalGuide.hidden = false;
-    unlockStatus.textContent = "";
-    guideTitle.focus();
-    resetIdleTimer();
   } catch (error) {
-    clearPlaintext();
-    failedAttempts = Math.min(failedAttempts + 1, 3);
-    accessKey.value = "";
-    if (error?.message === "unsupported-browser") unlockStatus.textContent = "이 브라우저는 보안 복호화를 지원하지 않습니다. 최신 브라우저를 사용하세요.";
-    else if (["fetch-failed", "invalid-envelope"].includes(error?.message)) unlockStatus.textContent = "암호화된 데이터를 불러오지 못했습니다. 잠시 후 다시 시도하세요.";
-    else unlockStatus.textContent = "접근 키가 올바르지 않거나 데이터가 손상되었습니다.";
-    accessKey.focus();
+    guideMeta.textContent = error?.message === "unsupported-browser"
+      ? "이 브라우저에서는 가이드를 불러올 수 없습니다. 최신 브라우저를 사용하세요."
+      : "가이드를 불러오지 못했습니다. 페이지를 새로고침해 주세요.";
   } finally {
-    unlockButton.disabled = false;
-    unlockButton.removeAttribute("aria-busy");
-    unlockButton.querySelector("span").textContent = "가이드 잠금 해제";
+    internalGuide.removeAttribute("aria-busy");
   }
-});
-
-toggleKeyVisibility.addEventListener("click", () => {
-  const reveal = accessKey.type === "password";
-  accessKey.type = reveal ? "text" : "password";
-  toggleKeyVisibility.textContent = reveal ? "숨김" : "표시";
-  toggleKeyVisibility.setAttribute("aria-pressed", String(reveal));
-  accessKey.focus();
-});
-
-document.getElementById("lockGuide").addEventListener("click", () => lockGuideNow());
+};
 
 internalSearch.addEventListener("input", () => {
   const query = internalSearch.value.trim().toLocaleLowerCase("ko");
@@ -507,7 +424,6 @@ internalSearch.addEventListener("input", () => {
     }
   });
   if (query && matches === 0) showToast("일치하는 내부 안내가 없습니다.");
-  resetIdleTimer();
 });
 
 sectionsRoot.addEventListener("change", (event) => {
@@ -515,7 +431,6 @@ sectionsRoot.addEventListener("change", (event) => {
   const checks = readChecks();
   checks[event.target.value] = event.target.checked;
   safeStorage.set(CHECK_STORAGE_KEY, JSON.stringify(checks));
-  resetIdleTimer();
 });
 
 sectionsRoot.addEventListener("click", async (event) => {
@@ -523,17 +438,6 @@ sectionsRoot.addEventListener("click", async (event) => {
   if (!(button instanceof HTMLButtonElement)) return;
   const copied = await copyText(button.dataset.copy || "");
   showToast(copied ? "복사했습니다." : "복사하지 못했습니다. 값을 길게 눌러 복사하세요.");
-  resetIdleTimer();
 });
 
-["click", "keydown", "touchstart"].forEach((eventName) => document.addEventListener(eventName, resetIdleTimer, { passive: true }));
-window.addEventListener("pagehide", () => {
-  clearPlaintext();
-  document.body.classList.remove("guide-unlocked");
-  internalGuide.hidden = true;
-  unlockPanel.hidden = false;
-  accessKey.value = "";
-});
-window.addEventListener("pageshow", (event) => {
-  if (event.persisted) lockGuideNow("페이지가 다시 열려 자동으로 잠갔습니다.");
-});
+loadGuide();

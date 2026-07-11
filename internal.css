@@ -20,8 +20,6 @@
 .internal-lock-hero[hidden],
 .internal-guide[hidden] { display: none !important; }
 
-.guide-unlocked .internal-topbar { display: none; }
-
 .internal-topbar {
   position: fixed;
   z-index: 100;
