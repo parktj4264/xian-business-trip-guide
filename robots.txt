@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://parktj4264.github.io/xian-business-trip-guide/sitemap.xml

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#10211d"/>
+  <circle cx="32" cy="32" r="23" fill="none" stroke="#e7a44d" stroke-width="2"/>
+  <text x="32" y="42" text-anchor="middle" font-size="32" font-family="serif" fill="#fff8ec">西</text>
+</svg>

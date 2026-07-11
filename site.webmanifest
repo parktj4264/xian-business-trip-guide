@@ -1,0 +1,10 @@
+{
+  "name": "시안 출장 가이드",
+  "short_name": "시안 가이드",
+  "description": "출발 준비부터 현지 생활과 맛집까지 정리한 공개 시안 출장 가이드",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f1e8",
+  "theme_color": "#10211d",
+  "icons": []
+}
