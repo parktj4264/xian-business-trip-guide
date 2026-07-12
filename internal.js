@@ -1,4 +1,5 @@
 const INTERNAL_DATA_URL = new URL("./assets/internal-guide.v1.enc.json", import.meta.url);
+const ORIGINAL_NOTES_URL = new URL("./assets/xian-original-notes.txt", import.meta.url);
 const INTERNAL_AAD = "xian-guide/internal/v1";
 const EXPECTED_ITERATIONS = 600000;
 const MAX_CIPHERTEXT_BYTES = 1024 * 1024;
@@ -8,7 +9,6 @@ const RESTAURANT_STORAGE_KEY = "xian-internal-restaurant-favorites-v1";
 
 const internalGuide = document.getElementById("internalGuide");
 const guideMeta = document.getElementById("guideMeta");
-const quickFactsRoot = document.getElementById("internalQuickFacts");
 const jumpNavRoot = document.getElementById("internalJumpNav");
 const sectionsRoot = document.getElementById("internalSections");
 const internalSearch = document.getElementById("internalSearch");
@@ -19,9 +19,7 @@ let plaintextBytes = null;
 let toastTimer = null;
 const searchIndex = new Map();
 let restaurantState = null;
-let sectionObserver = null;
-let searchOpenState = null;
-let printSnapshot = null;
+let printRestaurantCount = null;
 
 const escapeHTML = (value = "") => String(value)
   .replaceAll("&", "&amp;")
@@ -29,6 +27,61 @@ const escapeHTML = (value = "") => String(value)
   .replaceAll(">", "&gt;")
   .replaceAll('"', "&quot;")
   .replaceAll("'", "&#039;");
+
+const linkifyOriginal = (value = "") => {
+  const text = String(value);
+  const matches = [...text.matchAll(/https?:\/\/[^\s]+/g)];
+  if (!matches.length) return escapeHTML(text);
+  let cursor = 0;
+  let output = "";
+  matches.forEach((match) => {
+    output += escapeHTML(text.slice(cursor, match.index));
+    const href = safeHref(match[0]);
+    output += href
+      ? `<a href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(match[0])}</a>`
+      : escapeHTML(match[0]);
+    cursor = match.index + match[0].length;
+  });
+  return output + escapeHTML(text.slice(cursor));
+};
+
+const splitOriginalNotes = (notes) => {
+  const routeMarker = "공항에서 내려서 회사가는 셔틀 타러가는길";
+  const todoMarker = "# SCS 출장 TO DO LIST #";
+  const packingMarker = "# 출장 준비물 #";
+  const workMarker = "# 시안에서 업무하기";
+  const chatMarker = "[김민지 삼성] [오후 2:03]";
+  const routeAt = notes.indexOf(routeMarker);
+  const todoAt = notes.indexOf(todoMarker);
+  const packingAt = notes.indexOf(packingMarker);
+  const workAt = notes.indexOf(workMarker);
+  const chatAt = notes.indexOf(chatMarker);
+  if ([routeAt, todoAt, packingAt, workAt, chatAt].some((index) => index < 0)) throw new Error("invalid-source-notes");
+
+  return [
+    { id: "arrival", number: "01", title: "도착·호텔·출퇴근 안내", text: notes.slice(0, routeAt).trim() },
+    { id: "airport-route", number: "02", title: routeMarker, text: notes.slice(routeAt + routeMarker.length, todoAt).trim() },
+    { id: "todo", number: "03", title: "SCS 출장 TO DO LIST", text: notes.slice(todoAt + todoMarker.length, packingAt).trim() },
+    { id: "packing", number: "04", title: "출장 준비물", text: notes.slice(packingAt + packingMarker.length, workAt).trim() },
+    { id: "work", number: "05", title: "시안에서 업무하기", text: notes.slice(workAt + workMarker.length, chatAt).trim() },
+    { id: "chat-notes", number: "06", title: "원문 대화 메모", text: notes.slice(chatAt).trim() }
+  ];
+};
+
+const renderOriginalLines = (text) => text.replaceAll("\r\n", "\n").split("\n").map((line) => {
+  if (!line.trim()) return '<div class="source-spacer" aria-hidden="true"></div>';
+  if (line.includes("================================") || /^\s{12,}\S/.test(line)) return `<pre class="source-diagram">${escapeHTML(line)}</pre>`;
+
+  const classes = ["source-line"];
+  if (/^\d+\.\s/.test(line)) classes.push("source-numbered");
+  else if (/^\s*\d+\)\s/.test(line)) classes.push("source-subnumbered");
+  else if (/^\s*[-*]\s/.test(line)) classes.push("source-bullet");
+  else if (/^\[[^\]]+\]\s\[[^\]]+\]/.test(line)) classes.push("source-chat-line");
+
+  if (/^(Smdm 깔지마셈|호텔 셔틀 6;40|아침 호텔 텍아|Jlvpm은|기내용 간식 핏요없음|ㄹㅇ 타오바오)/i.test(line.trim())) classes.push("source-followup");
+  if (/^(telnet\s|\s*:)/i.test(line)) classes.push("source-code-line");
+  return `<p class="${classes.join(" ")}">${linkifyOriginal(line)}</p>`;
+}).join("");
 
 const safeStorage = {
   get(key) {
@@ -196,7 +249,7 @@ const renderBlock = (block) => {
         ? `<a href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(row.value)}</a>`
         : escapeHTML(row.value);
       const note = row.note ? `<br><small>${escapeHTML(row.note)}</small>` : "";
-      const copyButton = row.copy ? `<button class="copy-value" type="button" data-copy="${escapeHTML(row.copy)}" aria-label="${escapeHTML(row.label)} 복사">복사</button>` : "";
+      const copyButton = row.copy ? `<button class="copy-value" type="button" data-copy="${escapeHTML(row.copy)}">복사</button>` : "";
       return `<div class="internal-kv-row"><dt>${escapeHTML(row.label)}</dt><dd>${value}${note}</dd>${copyButton}</div>`;
     }).join("");
     return `<section class="internal-block${wideClass}">${title}<dl class="internal-kv">${rows}</dl></section>`;
@@ -207,8 +260,8 @@ const renderBlock = (block) => {
     return `
       <section class="internal-block internal-restaurant-explorer wide" id="internalRestaurantExplorer">
         <div class="internal-restaurant-heading">
-          <div><p class="internal-block-eyebrow">50-ROW ORIGINAL</p><h4>${escapeHTML(block.title || "출장자 맛집 50곳")}</h4><p>${escapeHTML(block.text || "")}</p></div>
-          <span>SEARCH · FILTER · SAVE</span>
+          <div><p class="internal-block-eyebrow">원본 표</p><h4>맛집 목록 50곳</h4><p>제공받은 맛집 표의 지역, 식당명, 주요 메뉴, 별점, 특징 및 후기입니다.</p></div>
+          <span>전체 50곳</span>
         </div>
         ${image ? `
           <figure class="internal-source-table" id="internalSourceTable">
@@ -277,17 +330,17 @@ const renderInternalRestaurants = (restoreFocusId = null) => {
   if (!restaurantState) return;
   const filtered = getFilteredRestaurants();
   const visible = filtered.slice(0, restaurantState.visible);
-  restaurantState.summary.innerHTML = `<strong>${filtered.length}</strong>곳을 찾았습니다 <span>· 원본표 총 ${restaurantState.items.length}곳</span>`;
+  restaurantState.summary.innerHTML = `<strong>${filtered.length}</strong>곳 표시 <span>· 전체 ${restaurantState.items.length}곳</span>`;
   restaurantState.grid.innerHTML = visible.map((restaurant) => `
     <article class="internal-restaurant-card">
       <div class="internal-restaurant-topline">
         <span class="internal-region-chip">${escapeHTML(restaurant.region)}</span>
         <button class="internal-favorite-button" type="button" data-restaurant-favorite="${restaurant.id}" aria-pressed="${restaurantState.favorites.has(restaurant.id)}" aria-label="${escapeHTML(restaurant.name)} ${restaurantState.favorites.has(restaurant.id) ? "찜 해제" : "찜하기"}">${restaurantState.favorites.has(restaurant.id) ? "♥" : "♡"}</button>
       </div>
-      <p class="internal-row-number">SOURCE ${String(restaurant.id).padStart(2, "0")}</p>
+      <p class="internal-row-number">원본 ${String(restaurant.id).padStart(2, "0")}</p>
       <h5>${escapeHTML(restaurant.name)}</h5>
       <p class="internal-restaurant-menu">${escapeHTML(restaurant.menu)}</p>
-      <div>${restaurantStars(Number(restaurant.rating || 0))}${restaurant.recommended ? '<span class="internal-pick">PICK</span>' : ""}</div>
+      <div>${restaurantStars(Number(restaurant.rating || 0))}${restaurant.recommended ? '<span class="internal-pick">추천</span>' : ""}</div>
       <p class="internal-restaurant-note">${escapeHTML(restaurant.note)}</p>
     </article>
   `).join("");
@@ -374,51 +427,46 @@ const setupRestaurantExplorer = (items) => {
   renderInternalRestaurants();
 };
 
-const renderGuide = (payload) => {
-  guideMeta.textContent = `${payload.title} · 마지막 정리 ${payload.updated} · 공개 공유용 가이드이며 체크·찜 상태만 이 브라우저에 저장됩니다.`;
-  quickFactsRoot.innerHTML = payload.quickFacts.map((fact) => `
-    <article class="internal-fact"><small>${escapeHTML(fact.label)}</small><strong>${escapeHTML(fact.value)}</strong><p>${escapeHTML(fact.note)}</p></article>
-  `).join("");
-
-  jumpNavRoot.innerHTML = payload.sections.map((section) => `<a href="#${escapeHTML(section.id)}">${escapeHTML(section.number)} ${escapeHTML(section.shortTitle || section.title)}</a>`).join("");
-
-  sectionsRoot.innerHTML = payload.sections.map((section, index) => `
-    <details class="internal-section" id="${escapeHTML(section.id)}" ${index === 0 ? "open" : ""}>
-      <summary>
-        <span class="section-number">${escapeHTML(section.number)}</span>
-        <span class="section-summary-copy"><small>${escapeHTML(section.eyebrow)}</small><h3>${escapeHTML(section.title)}</h3><p>${escapeHTML(section.summary)}</p></span>
-        <span class="section-toggle" aria-hidden="true">+</span>
-      </summary>
-      <div class="section-body"><div class="section-block-grid">${(section.blocks || []).map(renderBlock).join("")}</div></div>
-    </details>
-  `).join("");
-
+const renderGuide = (notes, payload) => {
+  const sourceSections = splitOriginalNotes(notes);
   const restaurantBlock = payload.sections.flatMap((section) => section.blocks || []).find((block) => block.type === "restaurants");
+  const allSections = [...sourceSections, { id: "restaurants", number: "07", title: "맛집 목록 50곳" }];
+
+  guideMeta.textContent = "제공받은 원문의 문장, 순서, 말투와 오탈자를 그대로 두고 읽기 편하게 구간만 나눴습니다.";
+  jumpNavRoot.innerHTML = allSections.map((section) => `<a href="#${escapeHTML(section.id)}">${escapeHTML(section.number)} ${escapeHTML(section.title)}</a>`).join("");
+
+  sectionsRoot.innerHTML = sourceSections.map((section) => `
+    <section class="source-section" id="${escapeHTML(section.id)}" aria-labelledby="${escapeHTML(section.id)}-title">
+      <header class="source-section-header"><span>${escapeHTML(section.number)}</span><h2 id="${escapeHTML(section.id)}-title">${escapeHTML(section.title)}</h2></header>
+      <div class="source-copy">${renderOriginalLines(section.text)}</div>
+    </section>
+  `).join("") + `
+    <section class="source-section source-restaurant-section" id="restaurants" aria-labelledby="restaurants-title">
+      <header class="source-section-header"><span>07</span><h2 id="restaurants-title">맛집 목록 50곳</h2></header>
+      <div class="source-restaurant-body">${restaurantBlock ? renderBlock(restaurantBlock) : ""}</div>
+    </section>`;
+
   if (restaurantBlock) setupRestaurantExplorer(restaurantBlock.items || []);
 
   searchIndex.clear();
-  payload.sections.forEach((section) => {
+  sourceSections.forEach((section) => {
     const element = document.getElementById(section.id);
-    if (element) searchIndex.set(element, JSON.stringify(section, (key, value) => key === "sourceImage" ? "" : value).toLocaleLowerCase("ko"));
+    if (element) searchIndex.set(element, `${section.title} ${section.text}`.toLocaleLowerCase("ko"));
   });
-
-  sectionObserver?.disconnect();
-  if ("IntersectionObserver" in window) {
-    const links = new Map([...jumpNavRoot.querySelectorAll("a")].map((link) => [link.getAttribute("href")?.slice(1), link]));
-    sectionObserver = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!visible) return;
-      links.forEach((link) => link.removeAttribute("aria-current"));
-      links.get(visible.target.id)?.setAttribute("aria-current", "location");
-    }, { rootMargin: "-145px 0px -62% 0px", threshold: [0, .05, .2] });
-    searchIndex.forEach((_, element) => sectionObserver.observe(element));
-  }
+  const restaurantElement = document.getElementById("restaurants");
+  if (restaurantElement && restaurantBlock) searchIndex.set(restaurantElement, JSON.stringify(restaurantBlock.items || []).toLocaleLowerCase("ko"));
 };
 
 const loadGuide = async () => {
   try {
-    guideData = await decryptPayload(PUBLIC_GUIDE_KEY);
-    renderGuide(guideData);
+    const [notesResponse, payload] = await Promise.all([
+      fetch(ORIGINAL_NOTES_URL, { cache: "no-store", credentials: "same-origin" }),
+      decryptPayload(PUBLIC_GUIDE_KEY)
+    ]);
+    if (!notesResponse.ok) throw new Error("source-notes-failed");
+    const notes = await notesResponse.text();
+    guideData = payload;
+    renderGuide(notes, payload);
   } catch (error) {
     guideMeta.textContent = error?.message === "unsupported-browser"
       ? "이 브라우저에서는 가이드를 불러올 수 없습니다. 최신 브라우저를 사용하세요."
@@ -431,35 +479,12 @@ const loadGuide = async () => {
 internalSearch.addEventListener("input", () => {
   const query = internalSearch.value.trim().toLocaleLowerCase("ko");
   let matches = 0;
-
-  if (query && !searchOpenState) searchOpenState = new Map([...searchIndex.keys()].map((element) => [element, element.open]));
-  if (!query && searchOpenState) {
-    searchOpenState.forEach((wasOpen, element) => { element.open = wasOpen; });
-    searchOpenState = null;
-  }
-
   searchIndex.forEach((text, element) => {
     const match = !query || text.includes(query);
     element.classList.toggle("is-filtered-out", !match);
-    if (match) {
-      matches += 1;
-      if (query) element.open = true;
-    }
+    if (match) matches += 1;
   });
   if (query && matches === 0) showToast("일치하는 내부 안내가 없습니다.");
-});
-
-document.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element)) return;
-  const anchor = event.target.closest('a[href^="#"]');
-  if (!(anchor instanceof HTMLAnchorElement)) return;
-  const id = decodeURIComponent(anchor.getAttribute("href")?.slice(1) || "");
-  const target = document.getElementById(id);
-  const details = target instanceof HTMLDetailsElement ? target : target?.closest("details");
-  if (details instanceof HTMLDetailsElement) {
-    details.open = true;
-    window.setTimeout(() => details.querySelector("summary")?.focus({ preventScroll: true }), 0);
-  }
 });
 
 sectionsRoot.addEventListener("change", (event) => {
@@ -477,26 +502,17 @@ sectionsRoot.addEventListener("click", async (event) => {
 });
 
 window.addEventListener("beforeprint", () => {
-  const sections = [...sectionsRoot.querySelectorAll("details")];
-  printSnapshot = {
-    open: sections.map((section) => section.open),
-    restaurantVisible: restaurantState?.visible ?? null
-  };
-  sections.forEach((section) => { section.open = true; });
-  if (restaurantState) {
-    restaurantState.visible = restaurantState.items.length;
-    renderInternalRestaurants();
-  }
+  if (!restaurantState) return;
+  printRestaurantCount = restaurantState.visible;
+  restaurantState.visible = restaurantState.items.length;
+  renderInternalRestaurants();
 });
 
 window.addEventListener("afterprint", () => {
-  if (!printSnapshot) return;
-  [...sectionsRoot.querySelectorAll("details")].forEach((section, index) => { section.open = Boolean(printSnapshot.open[index]); });
-  if (restaurantState && Number.isInteger(printSnapshot.restaurantVisible)) {
-    restaurantState.visible = printSnapshot.restaurantVisible;
-    renderInternalRestaurants();
-  }
-  printSnapshot = null;
+  if (!restaurantState || !Number.isInteger(printRestaurantCount)) return;
+  restaurantState.visible = printRestaurantCount;
+  printRestaurantCount = null;
+  renderInternalRestaurants();
 });
 
 loadGuide();
